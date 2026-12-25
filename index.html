@@ -80,7 +80,7 @@ nav button.on{background:#ff1f3355;box-shadow:0 0 14px var(--red)}
 .chatbar button,.chatbar select{background:var(--panel);border:1px solid var(--red);border-radius:10px;padding:7px 10px;color:var(--ink);font-size:13px;cursor:pointer}
 .chatbar select{flex:1;min-width:0}
 .msg{white-space:pre-wrap;word-break:break-word;position:relative}
-.msg .cp{display:block;margin-top:6px;background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:0}
+.msg .cp{display:inline-block;margin-right:14px;margin-top:6px;background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:0}
 .msg.err{border-color:#ff9a00;color:#ffcf8a}
 #p-chat.page{display:none;flex-direction:column}
 .chatlog{display:grid;gap:8px;margin-bottom:10px;align-content:start}
@@ -88,6 +88,13 @@ nav button.on{background:#ff1f3355;box-shadow:0 0 14px var(--red)}
 .sendrow input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--red);border-radius:10px;padding:10px;color:var(--ink);font:inherit}
 .keybox{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .keybox input{width:150px;background:var(--panel);border:1px solid var(--red);border-radius:8px;padding:8px;color:var(--ink)}
+
+.attchip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--red);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:13px}
+.attchip img{height:36px;border-radius:6px}
+.attchip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attchip button{background:none;border:0;color:var(--red2);cursor:pointer;font-size:13px}
+.msg .tag{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.sendrow .clip{margin:0;padding:10px 12px}
 </style></head><body>
 <div id="splash"><div class="orb">Rinku<br>AI</div><h1>Rinku AI</h1><p id="sp" style="color:#f99">Jarvis Voice Assistant</p></div>
 <div class="app" id="app">
@@ -147,9 +154,9 @@ nav button.on{background:#ff1f3355;box-shadow:0 0 14px var(--red)}
 <div id="toast"></div>
 <script>
 const L={
-hi:{newc:'नई चैट',del:'डिलीट',ren:'नाम बदलें',srch:'चैट खोजें',exp:'एक्सपोर्ट',copy:'कॉपी',copied:'कॉपी हो गया',stop:'रोकें',regen:'दोबारा बनाएँ',thinking:'सोच रही हूँ…',nokey:'पहले सेटिंग्स में Gemini API key डालें।',keylab:'Gemini API key',keysave:'key सेव करें',keysaved:'key सेव हो गई',model:'AI मॉडल',nochats:'अभी कोई चैट नहीं। कुछ लिखकर शुरू करें।',asknm:'नया नाम नीचे लिखें, फिर ✎ दबाएँ',askdel:'डिलीट करने के लिए 🗑 फिर दबाएँ',neterr:'जवाब नहीं आया। इंटरनेट देखें। अगर आप यह ऐप Claude के कार्ड में खोले हैं, तो वहाँ बाहर की सर्विस ब्लॉक है; ऐप GitHub Pages पर खोलें।',keyerr:'Gemini ने key मना कर दी। key दोबारा जाँचें।',limerr:'Gemini की फ्री सीमा पूरी हो गई। थोड़ी देर बाद कोशिश करें।',sys:'तुम Rinku हो, एक दोस्ताना Jarvis जैसी महिला AI असिस्टेंट। यूज़र की भाषा में छोटे और साफ़ जवाब दो। अगर यूज़र हिन्दी में लिखे तो हिन्दी में जवाब दो।',keynote:'key सिर्फ़ इसी फोन के ब्राउज़र में रहती है।',nofound:'कुछ नहीं मिला।',home:'होम',chat:'चैट',set:'सेटिंग्स',about:'अबाउट',wake:'शुरू करने के लिए वेक वर्ड बोलें...',tap:'बोलने के लिए टैप करें',idle:'तैयार हूँ',lis:'सुन रही हूँ… मैं यहाँ हूँ',greet:n=>`नमस्ते ${n}! मैं Rinku हूँ।`,voice:'आवाज़: महिला',lang:'भाषा: हिन्दी',off:'ऑफ़लाइन मोड',auto:'ऑटो लिसन',name:'आपका नाम',save:'सेव करें',saved:'सेव हो गया',theme:'थीम',dark:'डार्क',light:'लाइट',language:'भाषा',notif:'सूचनाएँ',on:'Online',offl:'Offline',ver:'Rinku AI v0.3.1 — Level 1 बेसिक फीचर्स और Level 2 AI चैट (Gemini)।',soon:'यह फीचर आगे के लेवल में आएगा।',menu:'मेनू',profile:'प्रोफ़ाइल',send:'भेजें',typ:'यहाँ लिखें...',chatnote:'AI चैट Level 2 में जुड़ेगा। अभी यह सिर्फ़ डेमो है।',noapi:'Gemini अभी जुड़ा नहीं है (Level 2)।',clear:'सूचनाएँ हटाएँ',nlist:'सूचनाएँ'},
-en:{newc:'New chat',del:'Delete',ren:'Rename',srch:'Search chats',exp:'Export',copy:'Copy',copied:'Copied',stop:'Stop',regen:'Regenerate',thinking:'Thinking…',nokey:'Add your Gemini API key in Settings first.',keylab:'Gemini API key',keysave:'Save key',keysaved:'Key saved',model:'AI model',nochats:'No chats yet. Type something to start.',asknm:'Type the new name below, then tap ✎',askdel:'Tap 🗑 again to delete',neterr:'No reply. Check your internet. If you opened this app inside a Claude card, outside services are blocked there; open the app on GitHub Pages.',keyerr:'Gemini rejected the key. Check it again.',limerr:'Gemini free limit reached. Try again in a while.',sys:'You are Rinku, a friendly Jarvis-style female AI assistant. Give short, clear answers in the language the user writes in.',keynote:'The key stays only in this phone\'s browser.',nofound:'Nothing found.',home:'Home',chat:'Chat',set:'Settings',about:'About',wake:'Say the wake word to start...',tap:'Tap to Speak',idle:'Ready',lis:'Listening… I\'m here',greet:n=>`Hello ${n}! I am Rinku.`,voice:'Voice: Female',lang:'Language: English',off:'Offline Mode',auto:'Auto Listen',name:'Your name',save:'Save',saved:'Saved',theme:'Theme',dark:'Dark',light:'Light',language:'Language',notif:'Notifications',on:'Online',offl:'Offline',ver:'Rinku AI v0.3.1 — Level 1 basics and Level 2 AI chat (Gemini).',soon:'This feature arrives in a later level.',menu:'Menu',profile:'Profile',send:'Send',typ:'Type here...',chatnote:'AI chat joins in Level 2. This is a demo for now.',noapi:'Gemini is not connected yet (Level 2).',clear:'Clear notifications',nlist:'Notifications'},
-hg:{newc:'Nayi chat',del:'Delete',ren:'Naam badlein',srch:'Chat khojein',exp:'Export',copy:'Copy',copied:'Copy ho gaya',stop:'Rokein',regen:'Dobara banayein',thinking:'Soch rahi hoon…',nokey:'Pehle Settings mein Gemini API key daalein.',keylab:'Gemini API key',keysave:'Key save karein',keysaved:'Key save ho gayi',model:'AI model',nochats:'Abhi koi chat nahi. Kuch likhkar shuru karein.',asknm:'Naya naam neeche likhein, phir ✎ dabayein',askdel:'Delete ke liye 🗑 dobara dabayein',neterr:'Jawab nahi aaya. Internet dekhein. Agar app Claude ke card mein khola hai to wahan bahar ki service block hai; app GitHub Pages par kholein.',keyerr:'Gemini ne key mana kar di. Key dobara check karein.',limerr:'Gemini ki free limit poori ho gayi. Thodi der baad try karein.',sys:'Tum Rinku ho, ek dostana Jarvis jaisi female AI assistant. User ki bhasha mein chhote aur saaf jawab do. Hinglish mein likhe to Hinglish mein jawab do.',keynote:'Key sirf is phone ke browser mein rehti hai.',nofound:'Kuch nahi mila.',home:'Home',chat:'Chat',set:'Settings',about:'About',wake:'Shuru karne ke liye wake word bolein...',tap:'Bolne ke liye tap karein',idle:'Ready hoon',lis:'Sun rahi hoon… main yahin hoon',greet:n=>`Namaste ${n}! Main Rinku hoon.`,voice:'Voice: Female',lang:'Bhasha: Hinglish',off:'Offline Mode',auto:'Auto Listen',name:'Aapka naam',save:'Save karein',saved:'Save ho gaya',theme:'Theme',dark:'Dark',light:'Light',language:'Bhasha',notif:'Notifications',on:'Online',offl:'Offline',ver:'Rinku AI v0.3.1 — Level 1 basics aur Level 2 AI chat (Gemini).',soon:'Yeh feature aage ke level mein aayega.',menu:'Menu',profile:'Profile',send:'Bhejein',typ:'Yahan likhein...',chatnote:'AI chat Level 2 mein judega. Abhi sirf demo hai.',noapi:'Gemini abhi juda nahi hai (Level 2).',clear:'Notifications hatayein',nlist:'Notifications'}};
+hi:{vmsg:'आवाज़ संदेश',recon:'रिकॉर्ड हो रहा है, भेजने के लिए ⏹ दबाएँ',micerr:'माइक नहीं खुला। माइक की इजाज़त दें।',vdef:'इस आवाज़ संदेश को सुनकर जवाब दो।',share:'शेयर',attach:'फोटो या फाइल जोड़ें',attbig:'फाइल बहुत बड़ी है (अधिकतम 15 MB)।',atttype:'यह फाइल टाइप अभी सपोर्ट नहीं है। फोटो, PDF या टेक्स्ट फाइल चुनें।',attdef:'इस फाइल के बारे में बताओ।',attrm:'हटाएँ',newc:'नई चैट',del:'डिलीट',ren:'नाम बदलें',srch:'चैट खोजें',exp:'एक्सपोर्ट',copy:'कॉपी',copied:'कॉपी हो गया',stop:'रोकें',regen:'दोबारा बनाएँ',thinking:'सोच रही हूँ…',nokey:'पहले सेटिंग्स में Gemini API key डालें।',keylab:'Gemini API key',keysave:'key सेव करें',keysaved:'key सेव हो गई',model:'AI मॉडल',nochats:'अभी कोई चैट नहीं। कुछ लिखकर शुरू करें।',asknm:'नया नाम नीचे लिखें, फिर ✎ दबाएँ',askdel:'डिलीट करने के लिए 🗑 फिर दबाएँ',neterr:'जवाब नहीं आया। इंटरनेट देखें। अगर आप यह ऐप Claude के कार्ड में खोले हैं, तो वहाँ बाहर की सर्विस ब्लॉक है; ऐप GitHub Pages पर खोलें।',keyerr:'Gemini ने key मना कर दी। key दोबारा जाँचें।',limerr:'Gemini की फ्री सीमा पूरी हो गई। थोड़ी देर बाद कोशिश करें।',sys:'तुम Rinku हो, एक दोस्ताना Jarvis जैसी महिला AI असिस्टेंट। यूज़र की भाषा में छोटे और साफ़ जवाब दो। अगर यूज़र हिन्दी में लिखे तो हिन्दी में जवाब दो।',keynote:'key सिर्फ़ इसी फोन के ब्राउज़र में रहती है।',nofound:'कुछ नहीं मिला।',home:'होम',chat:'चैट',set:'सेटिंग्स',about:'अबाउट',wake:'शुरू करने के लिए वेक वर्ड बोलें...',tap:'बोलने के लिए टैप करें',idle:'तैयार हूँ',lis:'सुन रही हूँ… मैं यहाँ हूँ',greet:n=>`नमस्ते ${n}! मैं Rinku हूँ।`,voice:'आवाज़: महिला',lang:'भाषा: हिन्दी',off:'ऑफ़लाइन मोड',auto:'ऑटो लिसन',name:'आपका नाम',save:'सेव करें',saved:'सेव हो गया',theme:'थीम',dark:'डार्क',light:'लाइट',language:'भाषा',notif:'सूचनाएँ',on:'Online',offl:'Offline',ver:'Rinku AI v0.5 — Level 1 बेसिक फीचर्स और Level 2 AI चैट (Gemini)।',soon:'यह फीचर आगे के लेवल में आएगा।',menu:'मेनू',profile:'प्रोफ़ाइल',send:'भेजें',typ:'यहाँ लिखें...',chatnote:'AI चैट Level 2 में जुड़ेगा। अभी यह सिर्फ़ डेमो है।',noapi:'Gemini अभी जुड़ा नहीं है (Level 2)।',clear:'सूचनाएँ हटाएँ',nlist:'सूचनाएँ'},
+en:{vmsg:'Voice message',recon:'Recording. Tap ⏹ to send.',micerr:'Mic did not open. Allow microphone access.',vdef:'Listen to this voice message and reply.',share:'Share',attach:'Add photo or file',attbig:'File is too large (max 15 MB).',atttype:'This file type is not supported yet. Pick a photo, PDF or text file.',attdef:'Tell me about this file.',attrm:'Remove',newc:'New chat',del:'Delete',ren:'Rename',srch:'Search chats',exp:'Export',copy:'Copy',copied:'Copied',stop:'Stop',regen:'Regenerate',thinking:'Thinking…',nokey:'Add your Gemini API key in Settings first.',keylab:'Gemini API key',keysave:'Save key',keysaved:'Key saved',model:'AI model',nochats:'No chats yet. Type something to start.',asknm:'Type the new name below, then tap ✎',askdel:'Tap 🗑 again to delete',neterr:'No reply. Check your internet. If you opened this app inside a Claude card, outside services are blocked there; open the app on GitHub Pages.',keyerr:'Gemini rejected the key. Check it again.',limerr:'Gemini free limit reached. Try again in a while.',sys:'You are Rinku, a friendly Jarvis-style female AI assistant. Give short, clear answers in the language the user writes in.',keynote:'The key stays only in this phone\'s browser.',nofound:'Nothing found.',home:'Home',chat:'Chat',set:'Settings',about:'About',wake:'Say the wake word to start...',tap:'Tap to Speak',idle:'Ready',lis:'Listening… I\'m here',greet:n=>`Hello ${n}! I am Rinku.`,voice:'Voice: Female',lang:'Language: English',off:'Offline Mode',auto:'Auto Listen',name:'Your name',save:'Save',saved:'Saved',theme:'Theme',dark:'Dark',light:'Light',language:'Language',notif:'Notifications',on:'Online',offl:'Offline',ver:'Rinku AI v0.5 — Level 1 basics and Level 2 AI chat (Gemini).',soon:'This feature arrives in a later level.',menu:'Menu',profile:'Profile',send:'Send',typ:'Type here...',chatnote:'AI chat joins in Level 2. This is a demo for now.',noapi:'Gemini is not connected yet (Level 2).',clear:'Clear notifications',nlist:'Notifications'},
+hg:{vmsg:'Voice message',recon:'Record ho raha hai, bhejne ke liye ⏹ dabayein',micerr:'Mic nahi khula. Mic ki permission dein.',vdef:'Is voice message ko sunkar jawab do.',share:'Share',attach:'Photo ya file jodein',attbig:'File bahut badi hai (max 15 MB).',atttype:'Yeh file type abhi support nahi hai. Photo, PDF ya text file chunein.',attdef:'Is file ke baare mein batao.',attrm:'Hatayein',newc:'Nayi chat',del:'Delete',ren:'Naam badlein',srch:'Chat khojein',exp:'Export',copy:'Copy',copied:'Copy ho gaya',stop:'Rokein',regen:'Dobara banayein',thinking:'Soch rahi hoon…',nokey:'Pehle Settings mein Gemini API key daalein.',keylab:'Gemini API key',keysave:'Key save karein',keysaved:'Key save ho gayi',model:'AI model',nochats:'Abhi koi chat nahi. Kuch likhkar shuru karein.',asknm:'Naya naam neeche likhein, phir ✎ dabayein',askdel:'Delete ke liye 🗑 dobara dabayein',neterr:'Jawab nahi aaya. Internet dekhein. Agar app Claude ke card mein khola hai to wahan bahar ki service block hai; app GitHub Pages par kholein.',keyerr:'Gemini ne key mana kar di. Key dobara check karein.',limerr:'Gemini ki free limit poori ho gayi. Thodi der baad try karein.',sys:'Tum Rinku ho, ek dostana Jarvis jaisi female AI assistant. User ki bhasha mein chhote aur saaf jawab do. Hinglish mein likhe to Hinglish mein jawab do.',keynote:'Key sirf is phone ke browser mein rehti hai.',nofound:'Kuch nahi mila.',home:'Home',chat:'Chat',set:'Settings',about:'About',wake:'Shuru karne ke liye wake word bolein...',tap:'Bolne ke liye tap karein',idle:'Ready hoon',lis:'Sun rahi hoon… main yahin hoon',greet:n=>`Namaste ${n}! Main Rinku hoon.`,voice:'Voice: Female',lang:'Bhasha: Hinglish',off:'Offline Mode',auto:'Auto Listen',name:'Aapka naam',save:'Save karein',saved:'Save ho gaya',theme:'Theme',dark:'Dark',light:'Light',language:'Bhasha',notif:'Notifications',on:'Online',offl:'Offline',ver:'Rinku AI v0.5 — Level 1 basics aur Level 2 AI chat (Gemini).',soon:'Yeh feature aage ke level mein aayega.',menu:'Menu',profile:'Profile',send:'Bhejein',typ:'Yahan likhein...',chatnote:'AI chat Level 2 mein judega. Abhi sirf demo hai.',noapi:'Gemini abhi juda nahi hai (Level 2).',clear:'Notifications hatayein',nlist:'Notifications'}};
 let S={name:'',lang:'hi',light:false,offline:true,auto:true,log:[],chats:[],cur:null,key:'',model:'gemini-3.5-flash-lite'},page='home',listening=false,tm,lt;
 try{Object.assign(S,JSON.parse(localStorage.getItem('rinku2')||'{}'))}catch(e){}
 if(!Array.isArray(S.chats))S.chats=[];delete S.chat;if(/gemini-2/.test(S.model))S.model='gemini-3.5-flash-lite';
@@ -160,18 +167,43 @@ function toast(m){$('toast').textContent=m;$('toast').style.display='block';clea
 function note(m){S.log.unshift(m);S.log=S.log.slice(0,20);save();toast(m)}
 
 // ---- Level 2: AI chat (Gemini) ----
-let busy=false,live='',ctl=null,arm=0;
+let busy=false,live='',ctl=null,arm=0,att=null,pend=null;
 function cur(){return S.chats.find(c=>c.id==S.cur)||null}
-async function send(){
- const inp=$('ci');const v=inp?inp.value.trim():'';if(!v||busy)return;
+let rec=null;
+async function voice(){
+ if(rec){rec.stop();return}
+ if(busy)return;
  if(!S.key){toast(t('nokey'));return}
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true});const bits=[];const r=new MediaRecorder(st);
+  r.ondataavailable=e=>bits.push(e.data);
+  r.onstop=async()=>{st.getTracks().forEach(x=>x.stop());rec=null;
+   try{att={name:t('vmsg'),mime:'audio/wav',data:await toWav(new Blob(bits))};send()}catch(e){toast(t('micerr'));draw()}};
+  r.start();rec=r;draw();toast(t('recon'));setTimeout(()=>{if(r.state=='recording')r.stop()},60000)
+ }catch(e){if(st)st.getTracks().forEach(x=>x.stop());toast(t('micerr'))}
+}
+async function toWav(blob){
+ const ac=new AudioContext(),a=await ac.decodeAudioData(await blob.arrayBuffer());ac.close();
+ const off=new OfflineAudioContext(1,Math.ceil(a.duration*16000),16000),src=off.createBufferSource();src.buffer=a;src.connect(off.destination);src.start();
+ const d=(await off.startRendering()).getChannelData(0),v=new DataView(new ArrayBuffer(44+d.length*2));
+ const w=(o,x)=>[...x].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+d.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,d.length*2,true);
+ for(let i=0;i<d.length;i++)v.setInt16(44+i*2,Math.max(-1,Math.min(1,d[i]))*32767,true);
+ return new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result.split(',')[1]);f.readAsDataURL(new Blob([v]))})
+}
+async function send(){
+ const inp=$('ci');let v=inp?inp.value.trim():'';if((!v&&!att)||busy)return;
+ if(!S.key){toast(t('nokey'));return}
+ if(!v)v=t(att.mime=='audio/wav'?'vdef':'attdef');
  let c=cur();
  if(!c){c={id:Date.now(),title:v.slice(0,28),msgs:[]};S.chats.unshift(c);S.cur=c.id}
- c.msgs.push({me:1,t:v});save();ask(c)
+ const m={me:1,t:v};if(att){m.file=att.name}
+ c.msgs.push(m);pend=att;att=null;save();ask(c)
 }
 async function ask(c){
  busy=true;live='';ctl=new AbortController();draw();
  const hist=c.msgs.filter(m=>!m.err).slice(-20).map(m=>({role:m.me?'user':'model',parts:[{text:m.t}]}));
+ if(pend){const lu=hist.map(h=>h.role).lastIndexOf('user');if(lu>=0)hist[lu].parts.push({inlineData:{mimeType:pend.mime,data:pend.data}})}
+ pend=null;
  try{
   const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+S.model+':streamGenerateContent?alt=sse',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.key},body:JSON.stringify({systemInstruction:{parts:[{text:t('sys')}]},contents:hist})});
   if(!r.ok){let why='';try{why=(await r.json()).error.message}catch(e){}c.msgs.push({t:((r.status==401||r.status==403)?t('keyerr'):r.status==429?t('limerr'):'Gemini error')+' ('+r.status+') '+why.slice(0,200),err:1})}
@@ -206,8 +238,8 @@ function draw(){
  const list=S.chats.filter(c=>!q||c.title.toLowerCase().includes(q)||c.msgs.some(m=>m.t.toLowerCase().includes(q)));
  $('p-chat').innerHTML=`<div class="chatbar"><button id="nc">＋ ${t('newc')}</button><select id="cs2" aria-label="Chats">${list.map(c=>`<option value="${c.id}" ${cc&&c.id==cc.id?'selected':''}>${esc(c.title)}</option>`).join('')||`<option>${t('nochats')}</option>`}</select></div>
  <div class="chatbar"><input id="sq" type="text" placeholder="🔍 ${t('srch')}" value="${esc(S.q||'')}" style="flex:1;min-width:0;background:var(--panel);border:1px solid var(--red);border-radius:10px;padding:7px 10px;color:var(--ink)"><button id="rn">✎</button><button id="dc">🗑</button><button id="ex" aria-label="${t('exp')}">⇩ ⧉</button></div>
- <div class="chatlog" id="clog">${cc&&cc.msgs.length?cc.msgs.map((m,i)=>`<div class="msg ${m.me?'me':''} ${m.err?'err':''}">${esc(m.t)}${!m.me&&!m.err?`<button class="cp" data-cp="${i}">⧉ ${t('copy')}</button>`:''}</div>`).join(''):`<p style="color:var(--mut)">${t('nochats')}</p>`}${busy?`<div class="msg" id="live">${esc(live)||t('thinking')}</div>`:''}</div>
- <div class="sendrow"><input id="ci" type="text" placeholder="${t('typ')}" enterkeyhint="send">${busy?`<button class="btn" id="stp" style="margin:0">■ ${t('stop')}</button>`:`<button class="btn" id="cs" style="margin:0">${t('send')}</button>`}${!busy&&cc&&cc.msgs.length&&!cc.msgs[cc.msgs.length-1].me?`<button class="btn" id="rg" style="margin:0" aria-label="${t('regen')}">↻</button>`:''}</div>`;
+ <div class="chatlog" id="clog">${cc&&cc.msgs.length?cc.msgs.map((m,i)=>`<div class="msg ${m.me?'me':''} ${m.err?'err':''}">${m.file?`<span class="tag">📎 ${esc(m.file)}</span>`:''}${esc(m.t)}${!m.me&&!m.err?`<button class="cp" data-cp="${i}">⧉ ${t('copy')}</button><button class="cp" data-sh="${i}">↗ ${t('share')}</button>`:''}</div>`).join(''):`<p style="color:var(--mut)">${t('nochats')}</p>`}${busy?`<div class="msg" id="live">${esc(live)||t('thinking')}</div>`:''}</div>
+ ${att?`<div class="attchip">${att.mime.startsWith('image/')?`<img alt="" src="data:${att.mime};base64,${att.data}">`:'📄'}<span>${esc(att.name)}</span><button id="arm">✕ ${t('attrm')}</button></div>`:''}<div class="sendrow"><button class="btn clip" id="clip" aria-label="${t('attach')}">📎</button><input id="fi" type="file" accept="image/*,application/pdf,text/plain,.txt,.md,.csv,.json,.html,.css,.js,.py,.kt,.java" hidden><button class="btn clip" id="vm" aria-label="${t('vmsg')}">${rec?'⏹':'🎙'}</button><input id="ci" type="text" placeholder="${t('typ')}" enterkeyhint="send">${busy?`<button class="btn" id="stp" style="margin:0">■ ${t('stop')}</button>`:`<button class="btn" id="cs" style="margin:0">${t('send')}</button>`}${!busy&&cc&&cc.msgs.length&&!cc.msgs[cc.msgs.length-1].me?`<button class="btn" id="rg" style="margin:0" aria-label="${t('regen')}">↻</button>`:''}</div>`;
  const lg2=$('clog');if(lg2)lg2.lastElementChild&&lg2.lastElementChild.scrollIntoView({block:'end'});
  $('p-set').innerHTML=`<h2>${t('set')}</h2>
  <div class="row2"><label for="nm">${t('name')}</label><span><input id="nm" type="text" maxlength="30" value="${esc(S.name)}" style="width:120px"> <button class="btn" id="sv" style="margin:0;padding:8px 10px">${t('save')}</button></span></div>
@@ -240,12 +272,22 @@ function bind(){
  if($('rn'))$('rn').onclick=()=>{const c=cur();if(!c)return;const v=$('ci').value.trim();if(v){c.title=v.slice(0,40);save();draw()}else{toast(t('asknm'));$('ci').focus()}};
  if($('dc'))$('dc').onclick=()=>{const c=cur();if(!c)return;if(arm==c.id){arm=0;S.chats=S.chats.filter(x=>x.id!=c.id);S.cur=null;save();draw()}else{arm=c.id;toast(t('askdel'));setTimeout(()=>arm=0,3000)}};
  if($('ex'))$('ex').onclick=()=>{const c=cur();if(!c)return;const txt=c.title+'\n\n'+c.msgs.map(m=>(m.me?'Me: ':'Rinku: ')+m.t).join('\n\n');(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast(t('copied')),()=>toast('✕'))};
+ if($('vm'))$('vm').onclick=()=>voice();
+ if($('clip'))$('clip').onclick=()=>$('fi').click();
+ if($('arm'))$('arm').onclick=()=>{att=null;draw()};
+ if($('fi'))$('fi').onchange=e=>{const f=e.target.files[0];if(!f)return;
+  const ok=f.type.startsWith('image/')||f.type=='application/pdf'||f.type.startsWith('text/')||/\.(txt|md|csv|json|html|css|js|py|kt|java)$/i.test(f.name);
+  if(!ok){toast(t('atttype'));return}
+  if(f.size>15*1024*1024){toast(t('attbig'));return}
+  const fr=new FileReader();fr.onload=()=>{const r=String(fr.result);att={name:f.name,mime:f.type||'text/plain',data:r.slice(r.indexOf(',')+1)};draw()};fr.readAsDataURL(f)};
  if($('cs'))$('cs').onclick=()=>send();
  if($('ci'))$('ci').onkeydown=e=>{if(e.key=='Enter')send()};
  if($('stp'))$('stp').onclick=()=>{if(ctl)ctl.abort()};
  if($('rg'))$('rg').onclick=()=>{const c=cur();if(!c)return;c.msgs.pop();save();ask(c)};
 }
 document.addEventListener('click',e=>{
+ const sh=e.target.closest('[data-sh]');
+ if(sh){const c=cur(),m=c&&c.msgs[+sh.dataset.sh];if(m){const copy=()=>navigator.clipboard&&navigator.clipboard.writeText(m.t).then(()=>toast(t('copied')));navigator.share?navigator.share({text:m.t}).catch(x=>{if(x.name!='AbortError')copy()}):copy()}return}
  const cp=e.target.closest('[data-cp]');
  if(cp){const c=cur();const m=c&&c.msgs[+cp.dataset.cp];if(m){(navigator.clipboard?navigator.clipboard.writeText(m.t):Promise.reject()).then(()=>toast(t('copied')),()=>toast(t('copied')))}return}
  const b=e.target.closest('[data-p],[data-go],[data-q]');if(!b)return;
