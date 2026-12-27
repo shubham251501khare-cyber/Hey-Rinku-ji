@@ -1,0 +1,214 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    paths: [index.html, .github/workflows/apk.yml]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.10.2'}
+      - uses: actions/cache@v4
+        with: {path: ~/.android/debug.keystore, key: rinku-debug-key}
+      - name: Create Android project
+        run: |
+          mkdir -p ~/.android app/src/main/java/com/rinku/ai app/src/main/assets
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -validity 10000 -dname "CN=Android Debug"
+          cp index.html app/src/main/assets/
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'com.rinku.ai'
+            compileSdk 35
+            defaultConfig { applicationId 'com.rinku.ai'; minSdk 26; targetSdk 35; versionCode RUNNO; versionName '1.0' }
+          }
+          EOF
+          sed -i "s/RUNNO/$GITHUB_RUN_NUMBER/" app/build.gradle
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+            <uses-permission android:name="android.permission.CAMERA"/>
+            <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+            <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
+            <application android:label="Rinku AI" android:theme="@android:style/Theme.Black.NoTitleBar">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/assets/native.js <<'EOF'
+          (function(){
+           let cur=null;
+           window.SpeechRecognition=function(){
+            const r=this;
+            r.start=()=>{cur=r;Rinku.listen(r.lang||'hi-IN')};
+            r.abort=()=>{if(cur===r){cur=null;Rinku.stopListen()}};
+           };
+           window.rinkuHeard=text=>{const r=cur;cur=null;if(!r)return;if(text&&r.onresult){const a=[{transcript:text}];a.isFinal=true;r.onresult({results:[a]})}r.onend&&r.onend()};
+           const oldAct=window.act;
+           window.setTorch=on=>Rinku.torch(on);
+           window.act=v=>{
+            const x=v.toLowerCase(),down=/kam|low|down|ghata|कम|घटा/.test(x),step=down||/badha|up|high|tez|zyada|बढ़ा|तेज|ज़्यादा/.test(x);
+            if(x.length>40)return oldAct(v);
+            if(/brightness|ब्राइटनेस|रोशनी/.test(x)&&step)return Rinku.brightness(down?-40:40);
+            if(/volume|वॉल्यूम|आवाज़|आवाज/.test(x)&&step)return Rinku.volume(down?-1:1);
+            if(/wi-?fi|वाई ?फाई/.test(x))return Rinku.panel('wifi');
+            if(/bluetooth|ब्लूटूथ/.test(x))return Rinku.panel('bt');
+            return oldAct(v);
+           };
+          })();
+          EOF
+          cat > app/src/main/java/com/rinku/ai/MainActivity.java <<'EOF'
+          package com.rinku.ai;
+          import android.Manifest;
+          import android.app.Activity;
+          import android.content.*;
+          import android.hardware.camera2.CameraManager;
+          import android.media.AudioManager;
+          import android.net.Uri;
+          import android.os.Bundle;
+          import android.provider.Settings;
+          import android.speech.*;
+          import android.webkit.*;
+          import java.io.*;
+          import java.util.ArrayList;
+          import org.json.JSONObject;
+
+          public class MainActivity extends Activity {
+            static final String HOME = "https://appassets.androidplatform.net/index.html";
+            WebView web;
+            SpeechRecognizer sr;
+            ValueCallback<Uri[]> files;
+
+            @Override public void onCreate(Bundle b) {
+              super.onCreate(b);
+              web = new WebView(this);
+              web.setFitsSystemWindows(true);
+              setContentView(web);
+              WebSettings s = web.getSettings();
+              s.setJavaScriptEnabled(true);
+              s.setDomStorageEnabled(true);
+              s.setMediaPlaybackRequiresUserGesture(false);
+              web.addJavascriptInterface(new Bridge(), "Rinku");
+              web.setWebViewClient(new WebViewClient() {
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                  if (!"appassets.androidplatform.net".equals(r.getUrl().getHost())) return null;
+                  try {
+                    String html = read("index.html");
+                    int i = html.lastIndexOf("</body>");
+                    html = html.substring(0, i) + "<script>" + read("native.js") + "</script>" + html.substring(i);
+                    return new WebResourceResponse("text/html", "utf-8", new ByteArrayInputStream(html.getBytes("UTF-8")));
+                  } catch (IOException e) { return null; }
+                }
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  if ("appassets.androidplatform.net".equals(r.getUrl().getHost())) return false;
+                  open(new Intent(Intent.ACTION_VIEW, r.getUrl()));
+                  return true;
+                }
+              });
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+                @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                  if (files != null) files.onReceiveValue(null);
+                  files = cb;
+                  try { startActivityForResult(p.createIntent(), 1); } catch (Exception e) { files = null; return false; }
+                  return true;
+                }
+              });
+              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 2);
+              web.loadUrl(HOME);
+            }
+
+            @Override protected void onActivityResult(int q, int res, Intent d) {
+              if (q == 1 && files != null) { files.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, d)); files = null; }
+            }
+
+            String read(String name) throws IOException {
+              try (InputStream in = getAssets().open(name)) {
+                ByteArrayOutputStream o = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192]; int n;
+                while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+                return o.toString("UTF-8");
+              }
+            }
+
+            void open(Intent i) { try { startActivity(i); } catch (Exception ignored) { } }
+
+            void heard(String t) { web.evaluateJavascript("rinkuHeard(" + JSONObject.quote(t) + ")", null); }
+
+            class Bridge {
+              @JavascriptInterface public void listen(final String lang) {
+                runOnUiThread(() -> {
+                  if (sr != null) sr.destroy();
+                  sr = SpeechRecognizer.createSpeechRecognizer(MainActivity.this);
+                  sr.setRecognitionListener(new RecognitionListener() {
+                    public void onResults(Bundle r) {
+                      ArrayList<String> a = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                      heard(a == null || a.isEmpty() ? "" : a.get(0));
+                    }
+                    public void onError(int e) { heard(""); }
+                    public void onReadyForSpeech(Bundle p) { }
+                    public void onBeginningOfSpeech() { }
+                    public void onRmsChanged(float v) { }
+                    public void onBufferReceived(byte[] x) { }
+                    public void onEndOfSpeech() { }
+                    public void onPartialResults(Bundle p) { }
+                    public void onEvent(int t, Bundle p) { }
+                  });
+                  sr.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang));
+                });
+              }
+              @JavascriptInterface public void stopListen() { runOnUiThread(() -> { if (sr != null) sr.cancel(); }); }
+
+              @JavascriptInterface public String brightness(int step) {
+                if (!Settings.System.canWrite(MainActivity.this)) {
+                  open(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + getPackageName())));
+                  return "Permission Allow karke dobara bolein";
+                }
+                int now = Settings.System.getInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, 128);
+                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS_MODE, Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, Math.max(10, Math.min(255, now + step)));
+                return step > 0 ? "Brightness badha di" : "Brightness kam kar di";
+              }
+              @JavascriptInterface public String volume(int dir) {
+                AudioManager a = (AudioManager) getSystemService(AUDIO_SERVICE);
+                a.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir > 0 ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                return dir > 0 ? "Volume badha diya" : "Volume kam kar diya";
+              }
+              @JavascriptInterface public void torch(boolean on) {
+                try {
+                  CameraManager c = (CameraManager) getSystemService(CAMERA_SERVICE);
+                  c.setTorchMode(c.getCameraIdList()[0], on);
+                } catch (Exception ignored) { }
+              }
+              @JavascriptInterface public String panel(String which) {
+                open(new Intent(which.equals("wifi") ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY : Settings.ACTION_BLUETOOTH_SETTINGS));
+                return "Settings khol di, wahan on ya off karein";
+              }
+            }
+          }
+          EOF
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk rinku-ai.apk
+          gh release create "apk-$GITHUB_RUN_NUMBER" rinku-ai.apk --title "Rinku AI APK $GITHUB_RUN_NUMBER" --notes "Install rinku-ai.apk"
