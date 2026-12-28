@@ -42,7 +42,7 @@ jobs:
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <uses-permission android:name="android.permission.CAMERA"/>
             <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
-            <queries><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
+            <queries><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/><package android:name="com.instagram.android"/><package android:name="com.google.android.youtube"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="sms"/></intent></queries>
             <application android:label="Rinku AI" android:theme="@android:style/Theme.Black.NoTitleBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -61,6 +61,9 @@ jobs:
            window.rinkuHeard=text=>{const r=cur;cur=null;if(!r)return;if(text&&r.onresult){const a=[{transcript:text}];a.isFinal=true;r.onresult({results:[a]})}r.onend&&r.onend()};
            const oldAct=window.act;
            window.setTorch=on=>Rinku.torch(on);
+           window.open=u=>{Rinku.openUrl(String(u));return {}};
+           window.link=u=>{Rinku.openUrl(String(u));return 'Yeh raha'};
+           window.addEventListener('load',()=>setTimeout(()=>{if(typeof S!='undefined'){S.wake=false;S.auto=false;save();draw()}},800));
            window.act=v=>{
             const x=v.toLowerCase(),down=/kam|low|down|ghata|कम|घटा/.test(x),step=down||/badha|up|high|tez|zyada|बढ़ा|तेज|ज़्यादा/.test(x);
             if(x.length>40)return oldAct(v);
@@ -172,6 +175,24 @@ jobs:
                   sr.startListening(new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     .putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang));
+                });
+              }
+              @JavascriptInterface public void openUrl(final String url) {
+                runOnUiThread(() -> {
+                  Uri u = Uri.parse(url);
+                  String pkg = null;
+                  String h = u.getHost() == null ? "" : u.getHost();
+                  if (h.contains("wa.me") || h.contains("whatsapp.com")) pkg = "com.whatsapp";
+                  else if (h.contains("instagram.com")) pkg = "com.instagram.android";
+                  else if (h.contains("youtube.com") || h.contains("youtu.be")) pkg = "com.google.android.youtube";
+                  Intent i = new Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  if (pkg != null) {
+                    try { startActivity(new Intent(i).setPackage(pkg)); return; } catch (Exception ignored) { }
+                    if (pkg.equals("com.whatsapp")) {
+                      try { startActivity(new Intent(i).setPackage("com.whatsapp.w4b")); return; } catch (Exception ignored) { }
+                    }
+                  }
+                  open(i);
                 });
               }
               @JavascriptInterface public void stopListen() { runOnUiThread(() -> { if (sr != null) sr.cancel(); }); }
