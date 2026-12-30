@@ -41,8 +41,11 @@ jobs:
             <uses-permission android:name="android.permission.RECORD_AUDIO"/>
             <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
             <uses-permission android:name="android.permission.CAMERA"/>
+            <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+            <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+            <uses-permission android:name="android.permission.VIBRATE"/>
             <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
-            <queries><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/><package android:name="com.instagram.android"/><package android:name="com.google.android.youtube"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="sms"/></intent></queries>
+            <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><package android:name="com.whatsapp"/><package android:name="com.whatsapp.w4b"/><package android:name="com.instagram.android"/><package android:name="com.google.android.youtube"/><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="tel"/></intent><intent><action android:name="android.intent.action.VIEW"/><data android:scheme="sms"/></intent></queries>
             <application android:label="Ranu AI" android:theme="@android:style/Theme.Black.NoTitleBar">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
@@ -60,6 +63,19 @@ jobs:
            };
            window.rinkuHeard=text=>{const r=cur;cur=null;if(!r)return;if(text&&r.onresult){const a=[{transcript:text}];a.isFinal=true;r.onresult({results:[a]})}r.onend&&r.onend()};
            const oldAct=window.act;
+           // phone voice: WebView has no speechSynthesis, so use Android's
+           let q={},n=0;
+           window.SpeechSynthesisUtterance=function(t){this.text=t};
+           const synth={speaking:false,getVoices:()=>[],
+            speak(u){const id=String(++n);q[id]=u;synth.speaking=true;Rinku.speak(id,String(u.text),u.lang||'hi-IN',+u.rate||1,+u.pitch||1,u.volume===undefined?1:+u.volume)},
+            cancel(){q={};synth.speaking=false;Rinku.hush()}};
+           Object.defineProperty(window,'speechSynthesis',{value:synth,configurable:true});
+           window.rinkuSpoken=id=>{const u=q[id];delete q[id];synth.speaking=Object.keys(q).length>0;u&&u.onend&&u.onend()};
+           // downloads (backup, photo): hand the file to Android
+           const keep=a=>fetch(a.href).then(r=>r.blob()).then(b=>{const f=new FileReader();f.onload=()=>Rinku.save(a.getAttribute('download')||'ranu-file',String(f.result).split(',')[1],b.type||'application/octet-stream');f.readAsDataURL(b)});
+           const click=HTMLAnchorElement.prototype.click;
+           HTMLAnchorElement.prototype.click=function(){if(this.hasAttribute('download'))keep(this);else click.call(this)};
+           document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[download]');if(a){e.preventDefault();keep(a)}},true);
            window.setTorch=on=>Rinku.torch(on);
            window.open=u=>{Rinku.openUrl(String(u));return {}};
            window.link=u=>{Rinku.openUrl(String(u));return 'Yeh raha'};
@@ -86,6 +102,11 @@ jobs:
           import android.os.Bundle;
           import android.provider.Settings;
           import android.speech.*;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.provider.MediaStore;
+          import android.widget.Toast;
+          import java.util.Locale;
           import android.webkit.*;
           import java.io.*;
           import java.util.ArrayList;
@@ -96,6 +117,7 @@ jobs:
             WebView web;
             SpeechRecognizer sr;
             ValueCallback<Uri[]> files;
+            TextToSpeech tts;
 
             @Override public void onCreate(Bundle b) {
               super.onCreate(b);
@@ -106,6 +128,13 @@ jobs:
               s.setJavaScriptEnabled(true);
               s.setDomStorageEnabled(true);
               s.setMediaPlaybackRequiresUserGesture(false);
+              s.setGeolocationEnabled(true);
+              tts = new TextToSpeech(this, status -> { });
+              tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) { }
+                @Override public void onDone(String id) { spoken(id); }
+                @Override public void onError(String id) { spoken(id); }
+              });
               web.addJavascriptInterface(new Bridge(), "Rinku");
               web.setWebViewClient(new WebViewClient() {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
@@ -125,6 +154,7 @@ jobs:
               });
               web.setWebChromeClient(new WebChromeClient() {
                 @Override public void onPermissionRequest(PermissionRequest r) { r.grant(r.getResources()); }
+                @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) { cb.invoke(origin, true, false); }
                 @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                   if (files != null) files.onReceiveValue(null);
                   files = cb;
@@ -132,7 +162,7 @@ jobs:
                   return true;
                 }
               });
-              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA}, 2);
+              requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, 2);
               web.loadUrl(HOME);
             }
 
@@ -150,6 +180,10 @@ jobs:
             }
 
             void open(Intent i) { try { startActivity(i); } catch (Exception ignored) { } }
+
+            void spoken(String id) { runOnUiThread(() -> web.evaluateJavascript("rinkuSpoken(" + JSONObject.quote(id) + ")", null)); }
+
+            @Override protected void onDestroy() { if (tts != null) tts.shutdown(); super.onDestroy(); }
 
             void heard(String t) { web.evaluateJavascript("rinkuHeard(" + JSONObject.quote(t) + ")", null); }
 
@@ -201,6 +235,37 @@ jobs:
                   }
                   open(i);
                 });
+              }
+              @JavascriptInterface public void speak(String id, String text, String lang, float rate, float pitch, float volume) {
+                tts.setLanguage(Locale.forLanguageTag(lang));
+                tts.setSpeechRate(rate);
+                tts.setPitch(Math.max(0.1f, pitch));
+                Bundle p = new Bundle();
+                p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
+                if (tts.speak(text, TextToSpeech.QUEUE_ADD, p, id) != TextToSpeech.SUCCESS) spoken(id);
+              }
+              @JavascriptInterface public void hush() { tts.stop(); }
+
+              @JavascriptInterface public void save(String name, String base64, String mime) {
+                String msg;
+                try {
+                  byte[] data = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                  OutputStream out;
+                  if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                    out = getContentResolver().openOutputStream(getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v));
+                    msg = "Downloads mein save ho gaya: " + name;
+                  } else {
+                    File f = new File(getExternalFilesDir(null), name);
+                    out = new FileOutputStream(f);
+                    msg = "Save ho gaya: " + f.getAbsolutePath();
+                  }
+                  try (OutputStream o = out) { o.write(data); }
+                } catch (Exception e) { msg = "File save nahi hui"; }
+                final String m = msg;
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show());
               }
               @JavascriptInterface public void stopListen() { runOnUiThread(() -> { if (sr != null) sr.cancel(); }); }
 
